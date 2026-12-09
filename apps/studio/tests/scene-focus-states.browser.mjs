@@ -45,7 +45,7 @@ try {
   const original=await snap();
   const book=page.locator('[data-room-object="research-journal"]');
   await page.locator('.scene-tools-menu > summary').click();
-  await page.locator('#show-markers').click();
+  await page.locator('#scene-clean-preview').click();
   await page.locator('.scene-tools-menu > summary').click();
   await book.hover();
   await page.waitForFunction(()=>document.querySelector(
@@ -75,27 +75,14 @@ try {
   assert.equal(await page.locator('.scene-focus-book').evaluate(node=>node.style.getPropertyValue('--book-pad-x')),'9%');
   await page.locator('#object-select-camera').click();
   assert.equal(await page.locator('#scene-focus-overlay').getAttribute('data-kind'),'camera');
-  assert.equal(await page.locator('.scene-focus-lcd').count(),1);
-  assert.equal(await page.locator('.scene-focus-poster-art').count(),1,'same local approved cover previewed in Studio');
-  assert.equal(await page.locator('.scene-focus-poster-art').getAttribute('src'),posterUrl);
-  assert.equal(await page.locator('.scene-focus-poster-art').evaluate(node=>getComputedStyle(node).objectFit),'contain');
-  await page.locator('.scene-book-controls > summary').filter({hasText:'Son bölüm afişi'}).click();
-  await page.locator('#physical-coverBrightness').fill('110');
-  await page.locator('#physical-coverBrightness').press('Tab');
-  assert.equal(await page.locator('.scene-focus-poster').evaluate(node=>node.style.getPropertyValue('--camera-cover-brightness')),'1.1');
-  await page.locator('#physical-coverScale').fill('115');
-  await page.locator('#physical-coverScale').press('Tab');
-  assert.equal(await page.locator('.scene-focus-poster').evaluate(node=>node.style.getPropertyValue('--camera-cover-scale')),'1.15');
-  const withPoster=await snap();
-  assert.deepEqual(withPoster.scene,original.scene,'poster preview cannot affect effect scene');
-  await page.locator('#camera-poster-preview-toggle').click();
-  assert.equal(await page.locator('.scene-focus-lcd-layout').count(),1,'open archive remains previewable');
-  await page.locator('#camera-poster-preview-toggle').click();
-  assert.equal(await page.locator('.scene-focus-poster-art').count(),1);
-  await page.locator('.scene-book-controls > summary').filter({hasText:'Arşiv ve oynatıcı'}).click();
-  await page.locator('#physical-hingeAngle').fill('8');
-  await page.locator('#physical-hingeAngle').press('Tab');
-  assert.match(await page.locator('.scene-focus-lcd').evaluate(node=>node.style.transform),/rotateY\(8deg\)/);
+  assert.equal(await page.locator('.scene-focus-projection').count(),1);
+  assert.equal(await page.locator('.scene-focus-projection-film img').getAttribute('src'),posterUrl);
+  assert.equal(await page.locator('.scene-projector-screen img').getAttribute('src'),posterUrl);
+  assert.equal(await page.locator('#physical-hingeAngle').count(),0);
+  await page.locator('#projector-beamOpacity').fill('65');
+  await page.locator('#projector-beamOpacity').press('Tab');
+  assert.equal(await page.locator('.scene-projector-beam').evaluate(node=>node.style.opacity),'0.65');
+  assert.deepEqual((await snap()).scene,original.scene,'projector layout cannot affect effect scene');
   await page.locator('#object-select-vefk-stand').click();
   assert.equal(await page.locator('#scene-focus-overlay').getAttribute('data-kind'),'vefk-stand');
   const before=await page.locator('.scene-focus-quill').evaluate(node=>node.style.left);
@@ -117,7 +104,7 @@ try {
   await page.locator('#object-select-candle').click();
   assert.equal(await page.locator('#scene-focus-toolbar').isVisible(),false);
   assert.deepEqual(errors,[]);
-  console.log('PASS four focus states + mobile framing, physical near preview, book material, camera hinge, quill docking, transparent hover, site validation');
+  console.log('PASS four focus states + mobile framing, physical near preview, book material, projector beam, quill docking, transparent hover, site validation');
 } finally {
   await browser?.close();server.kill('SIGTERM');
 }

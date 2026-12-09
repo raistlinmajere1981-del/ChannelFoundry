@@ -11,7 +11,7 @@ import {syntheticBookPublication} from '../../channels/birdesengor/web/tests/fix
 import {existsSync,readdirSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import {BIRDESENGOR_SITE,siteSceneSource} from './scene-workshop-site.mjs';
 
 const FOCUS=new Set(['research-journal','community-journal','camera','vefk-stand']);
@@ -159,10 +159,22 @@ export async function captureSceneRuntime(input,{site=siteSceneSource(),onReady}
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     const fixture=syntheticBookPublication();
+    fixture.youtubeAnalysis.videos=fixture.youtubeAnalysis.videos.map((record,i)=>({
+      ...record,title:'Sentetik kamera kaydı '+(i+1),publishedAt:'2026-11-0'+(i+1),
+      publicationStatus:'published',analysisStatus:'complete',durationSeconds:180,
+      thumbnailUrl:'https://i.ytimg.com/vi/'+record.videoId+'/hqdefault.jpg',
+    }));
+    const {publication,...meaning}=fixture;
+    const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+    fixture.publication={...publication,contentFingerprint:createHash('sha256').update(JSON.stringify(canonical(meaning))).digest('hex')};
     const loadedDraftAssets=new Set();
     await page.route('**/*',async route=>{
       const request=route.request();
       const url=new URL(request.url());
+      if(url.hostname==='i.ytimg.com'&&fixture.youtubeAnalysis.videos.some(v=>url.pathname.startsWith('/vi/'+v.videoId+'/'))&&request.method()==='GET'){
+        // Local synthetic poster; never fetch the actual external thumbnail.
+        return route.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270"><rect width="480" height="270" fill="#29352f"/><circle cx="240" cy="105" r="35" fill="#b18a54"/><path d="M230 86L260 105L230 124Z" fill="#fff0ca"/><text x="240" y="182" fill="#fff0ca" font-size="22" text-anchor="middle">SENTETIK VIDEO</text></svg>'});
+      }
       if(url.origin!==origin||!['GET','HEAD'].includes(request.method())){
         return route.abort('blockedbyclient');
       }
@@ -225,7 +237,7 @@ export async function captureSceneRuntime(input,{site=siteSceneSource(),onReady}
     const measure=await page.evaluate(id=>{
       const root=document.querySelector('.scene-root');
       const selector=id==='research-journal'||id==='community-journal'
-        ? '[data-book-surface="'+id+'"]' : id==='camera' ? '.camera-object' : '.vefk-stand';
+        ? '[data-book-surface="'+id+'"]' : id==='camera' ? (root?.dataset.phase==='room'?'[data-testid="camera-room-poster"]':'[data-testid="camera-object"]') : '.vefk-stand';
       const target=document.querySelector(selector);
       const bounds=target?.getBoundingClientRect();
       const sides=bounds?{
@@ -236,7 +248,7 @@ export async function captureSceneRuntime(input,{site=siteSceneSource(),onReady}
       const box=clickable?.getBoundingClientRect();
       const targetBounds=box?{x:box.x,y:box.y,width:box.width,height:box.height}:null;
       return {targetBounds,phase:root?.dataset.phase??'unknown',stage:target?.dataset.bookStage??null,
-        object:id,overflow:sides,visible:!!target&&getComputedStyle(target).visibility!=='hidden',
+        object:id,overflow:sides,visible:!!target&&!!bounds?.width&&!!bounds?.height&&getComputedStyle(target).visibility!=='hidden'&&getComputedStyle(target).display!=='none',
         candleButtonCount:document.querySelectorAll('.study-candle-touch').length,
         customArtworkCount:document.querySelectorAll('.study-custom-artwork').length};
     },input.objectId);

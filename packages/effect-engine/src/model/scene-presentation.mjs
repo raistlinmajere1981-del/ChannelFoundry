@@ -1,5 +1,6 @@
 import {defaultLanguageSwitchLayout,validateLanguageSwitchLayout} from './language-switch-layout.mjs';
 import {defaultSceneAppearance,validateSceneAppearance} from './scene-appearance.mjs';
+import {validateProjectorLayout} from './projector-layout.mjs';
 
 /** One validated, versioned contract for the physical focus objects.
  * These are presentation knobs only: publication, auth, effects and Grabfold
@@ -151,7 +152,9 @@ export function validateScenePresentation(input){
     exactKeys(entry,['focusMs','returnMs','detailMs','desktop','mobile',
       ...(entry.roomVisible!==undefined?['roomVisible']:[]),
       ...(isBook?['book']:[]),...(isBook&&entry.closedBook!==undefined?['closedBook']:[]),
-      ...(isPhysical?['physical']:[]),...(isPhysical&&entry.roomPlacement!==undefined?['roomPlacement']:[])],id);
+      ...(isPhysical?['physical']:[]),...(isPhysical&&entry.roomPlacement!==undefined?['roomPlacement']:[]),
+      ...(id==='camera'&&entry.projection!==undefined?['projection']:[])],id);
+    if(id==='camera'&&entry.projection!==undefined)validateProjectorLayout(entry.projection);
     if(entry.roomVisible!==undefined&&typeof entry.roomVisible!=='boolean')
       throw Error(id+'.roomVisible boolean olmalı.');
     if(isBook&&entry.closedBook!==undefined){

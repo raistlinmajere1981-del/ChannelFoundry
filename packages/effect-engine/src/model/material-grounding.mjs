@@ -24,6 +24,9 @@ export function materialGroundingStyle(id){
   };
 }
 export function materialToneForStudio(id,role='body'){
+  // Antique brass source art is already graded. Avoid double-darkening the
+  // fixed frame and pendant against the detailed rug in the room preview.
+  if(id==='metal-pendulum')return 'brightness(calc(1.08 * var(--scene-material-brightness,1))) saturate(1.08) contrast(1.06) drop-shadow(0 1px 1px rgba(16,8,2,.82)) drop-shadow(0 0 1px rgba(16,8,2,.48))';
   // The robe's fabric is its main material, so its moving layer shares the
   // body grade rather than the generic darkening for secondary moving parts.
   if(role==='motion'&&id!=='ceremonial-robe')return id==='stone-specimen'

@@ -421,37 +421,22 @@ body.embedded .scene-workspace{padding:8px;gap:8px}
 .scene-editor-root .scene-focus-overlay[data-device="mobile"] .scene-focus-leaf--left {display:none;}
 .scene-editor-root .scene-focus-overlay[data-device="mobile"] .scene-focus-spine {left:0;}
 .scene-editor-root .scene-focus-overlay[data-device="mobile"] .scene-focus-leaf--right {border-radius:9px;transform:none;}
-.scene-editor-root .scene-focus-camera {height:77%;width:79%;max-width:360px;}
-.scene-editor-root .scene-focus-camera-body {position:absolute;left:0;top:12%;width:100%;height:90%;object-fit:contain;filter:brightness(.78);}
-.scene-editor-root .scene-focus-lcd {position:absolute;max-height:92%;display:flex;flex-direction:column;gap:4px;box-sizing:border-box;background:linear-gradient(135deg,#29342b,#0c1110);border:5px ridge #58594a;border-radius:7px;box-shadow:0 6px 20px #000c;transform-origin:left center;}
-.scene-editor-root .scene-focus-lcd-label {font:9px Georgia,serif;color:#ac9d78;text-align:center;letter-spacing:.1em;}
-.scene-editor-root .scene-focus-lcd-layout {flex:1;min-height:0;display:flex;gap:3px;padding:3px;border:1px solid #506054;}
-.scene-editor-root .scene-focus-lcd-list {width:var(--archive-pct,30%);border-right:1px solid #526454;background:#141a16;display:grid;place-items:center;text-align:center;color:#a8b0a1;font-size:9px;}
-.scene-editor-root .scene-focus-lcd-player {flex:1;min-height:var(--player-min-height,20%);display:grid;place-items:center;text-align:center;background:#050a08;color:#adb4aa;font-size:10px;}
-/* A read-only, authenticated-publication cover in the physical LCD preview.
-   The native controls above it still edit the same web presentation fields. */
-.scene-editor-root .scene-focus-lcd--poster{overflow:hidden;position:absolute;background:#080e0b;}
-.scene-editor-root .scene-focus-poster{position:relative;flex:1;min-height:0;overflow:hidden;background:#09120e;border:1px solid #596956;}
-.scene-editor-root .scene-focus-poster img{position:absolute;pointer-events:none;user-select:none;}
-.scene-editor-root .scene-focus-poster-ambient{
-  inset:-7%;width:114%;height:114%;object-fit:cover;
-  object-position:var(--camera-cover-x,50%) var(--camera-cover-y,50%);
-  filter:blur(9px) saturate(.7) brightness(var(--camera-cover-brightness,.93));opacity:.38;
-}
-.scene-editor-root .scene-focus-poster-art{
-  inset:7%;width:86%;height:86%;object-fit:contain;
-  object-position:var(--camera-cover-x,50%) var(--camera-cover-y,50%);
-  transform:scale(var(--camera-cover-scale,1));
-  filter:saturate(.94) brightness(var(--camera-cover-brightness,.93)) contrast(1.12);
-  border:1px solid #6774665c;box-shadow:0 0 0 3px #070b08b8;
-}
-.scene-editor-root .scene-focus-poster-date{
-  position:absolute;top:5px;left:5px;padding:3px 5px;
-  background:#06110dc9;color:#cfddc0;font:8px ui-monospace,monospace;pointer-events:none;
-}
-.scene-editor-root .scene-focus-poster-unavailable{display:none;position:absolute;inset:0;align-items:center;justify-content:center;padding:14px;background:#08100dea;color:#d3b989;text-align:center;font:11px/1.4 system-ui;}
-.scene-editor-root .scene-focus-poster--unavailable .scene-focus-poster-unavailable{display:flex;}
-.scene-editor-root .scene-focus-poster--unavailable img{display:none;}
+/* Projector preview uses the actual linen rectangle rather than retired LCD art. */
+.scene-projector-beam{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen;}
+.scene-projector-screen{position:absolute;display:block;min-width:0;min-height:0;margin:0;padding:0;border:0;background:transparent;pointer-events:auto;cursor:pointer;overflow:hidden;}
+.scene-projector-screen img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;}
+.scene-projector-screen:hover,.scene-projector-screen:focus-visible{background:transparent;outline:1px solid #deb37c;}
+.scene-projector-screen[data-selected=true]{outline:1px dashed #e0a258;}
+.hide-object-areas .scene-projector-screen{outline:none;}
+.scene-projector-aperture{position:absolute;width:3.5%;height:6%;transform:translate(-50%,-50%);background:#fff2c5;border-radius:50%;box-shadow:0 0 6px 2px #ffdfa890;pointer-events:none;}
+.scene-editor-root .scene-focus-projection{box-sizing:border-box;display:flex;flex-direction:column;gap:4%;padding:3%;background:linear-gradient(105deg,#c5a884,#e7d2ae 19%,#d4bb98 81%,#b49773);color:#291f18;font:clamp(9px,1.2vw,18px) Georgia,serif;}
+.scene-focus-projection-content{display:flex;flex:1;min-height:0;gap:3%;align-items:center;}
+.scene-focus-projection-film{flex:2;min-width:0;aspect-ratio:16/9;max-height:100%;display:grid;place-items:center;background:#172522;color:#e6d9bd;overflow:hidden;}
+.scene-focus-projection-film img{width:100%;height:100%;object-fit:contain;}
+.scene-focus-projection-content aside{flex:1;align-self:stretch;border-left:1px solid #59402652;padding-left:3%;}
+.scene-focus-projection footer{border-top:1px solid #59402652;text-align:center;padding-top:2%;}
+.scene-focus-overlay[data-device=mobile] .scene-focus-projection-content{flex-direction:column;align-items:stretch;}
+.scene-focus-overlay[data-device=mobile] .scene-focus-projection-content aside{border-left:0;border-top:1px solid #59402652;}
 .scene-editor-root .scene-focus-vefk {height:90%;aspect-ratio:2/3;max-width:85%;}
 .scene-editor-root .scene-focus-vefk img {position:absolute;display:block;pointer-events:none;object-fit:fill;}
 .scene-editor-root .scene-focus-paper {z-index:0;filter:brightness(.89);}
@@ -762,7 +747,7 @@ html:not([data-studio-theme="light"]) .scene-editor-root {color-scheme:dark;}
 .scene-editor-root #scene-viewport[data-edit-mode="hit"] .scene-independent-area,
 .scene-editor-root #scene-viewport[data-edit-mode="effect"] .scene-independent-area{pointer-events:none}
 .scene-editor-root #scene-viewport.hide-object-areas .scene-independent-area{
-  background:transparent;border-color:transparent;box-shadow:none;
+  background:transparent;border-color:transparent;box-shadow:none;pointer-events:none;
 }
 .scene-editor-root #scene-viewport[data-edit-mode="visual"] .scene-independent-area.selected{
   border-color:#f7ba67!important;

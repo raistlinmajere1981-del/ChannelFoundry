@@ -28,3 +28,12 @@ test('Studio material grade uses same per-object photograph-preserving ranges as
   assert.match(materialToneForStudio('archive-chest'),/\.73/);
   assert.ok(!materialToneForStudio('candle').includes('url('));
 });
+
+test('pendulum body and moving brass use the same non-dimming Studio grade',()=>{
+  const body=materialToneForStudio('metal-pendulum');
+  assert.equal(body,materialToneForStudio('metal-pendulum','motion'));
+  assert.match(body,/brightness\(calc\(1\.08 /);
+  assert.match(body,/saturate\(1\.08\)/);
+  assert.match(body,/drop-shadow\(/);
+  assert.ok(!/opacity|url\(/.test(body));
+});

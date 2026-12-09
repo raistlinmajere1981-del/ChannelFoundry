@@ -28,6 +28,7 @@ import {objectFamilyReport,familyForObject} from './object-families-v4.mjs';
 import {sceneAppearanceStyle} from '../../../../packages/effect-engine/src/model/scene-appearance.mjs';
 import {materialGroundingStyle,materialToneForStudio} from '../../../../packages/effect-engine/src/model/material-grounding.mjs';
 import {defaultScenePresentation,defaultClosedBookPlacement,validateScenePresentation,FOCUS_OBJECT_IDS,BOOK_OBJECT_IDS,PHYSICAL_DEVICE_IDS} from '../../../../packages/effect-engine/src/model/scene-presentation.mjs';
+import {projectorLayout,projectorBeam,projectorFocusPose,projectorRect} from '../../../../packages/effect-engine/src/model/projector-layout.mjs';
 import {trustedThumbnailUrl} from '../../../../channels/birdesengor/web/src/camera/videoCatalog.js';
 
 export function mountSceneEditor(root,options={}){
@@ -39,7 +40,7 @@ let presentation=defaultScenePresentation(),presentationDevice='desktop';
 let activeControl=null,controlDevice='desktop',controlLanguage='tr',controlDrag=null;
 const switchLayout=()=>siteSource?presentation?.controls?.languageSwitch:null;
 let focusTargets=new Map(),focusPreview=false,focusStage='room',roomObjects=new Map(),showRoomObjects=true;
-let previewCameraCover=null,cameraPosterPreview=true;
+let previewCameraCover=null;
 let captureRunning=false,captureSequence=0,liveSessionId=null;
 const previewHiddenObjects=new Set(),previewShownObjects=new Set(); // Editor-local only.
 const dragLockedObjects=new Set();let soloObjectId=null; // Unsaved editor-only affordances.
@@ -748,7 +749,7 @@ function renderControlInspector(){
   const set=(key,value)=>mutatePresentation(next=>{
     next.controls.languageSwitch[controlDevice][key]=value;
   },'control:languageSwitch:'+controlDevice+':'+key);
-  host.append(field('Cihaz görünümü',el('select',{
+  if(id!=='camera')host.append(field('Cihaz görünümü',el('select',{
     id:'language-device','aria-label':'Dil anahtarı cihaz görünümü',
     onchange:event=>{
       applyScreenProfile(event.target.value==='mobile'?'390x844':'1366x768');
@@ -832,7 +833,7 @@ function renderPresentationInspector(){
     },'roomPlacement:'+id+':reset'),{id:'device-room-reset'}));
     host.append(group);
   }
-  host.append(field('Cihaz görünümü',el('select',{
+  if(id!=='camera')host.append(field('Cihaz görünümü',el('select',{
     id:'presentation-device','aria-label':'Sunum cihaz görünümü',
     onchange:event=>{presentationDevice=event.target.value;renderPresentationInspector();}
   },...[['desktop','Masaüstü'],['mobile','Mobil']].map(([value,label])=>
@@ -840,7 +841,7 @@ function renderPresentationInspector(){
   const transitions=details('focus-transitions','Geçiş süreleri');
   for(const [key,label] of [
     ['focusMs','Yaklaşma süresi (ms)'],['returnMs','Odaya dönüş (ms)'],
-    ['detailMs',id==='camera'?'LCD açılışı (ms)':id==='vefk-stand'?'Katalog geçişi (ms)':'Kapak açılışı (ms)']
+    ...(id==='camera'?[]:[['detailMs',id==='vefk-stand'?'Katalog geçişi (ms)':'Kapak açılışı (ms)']])
   ])transitions.append(numberInput(label,profile[key],value=>set(key,value),
     {id:'presentation-'+key,min:key==='detailMs'?100:300,max:key==='detailMs'?2000:1800,step:20}));
   host.append(transitions);
@@ -854,7 +855,7 @@ function renderPresentationInspector(){
     ['nearShiftX','Nesne kaydırma X (%)'],['nearShiftY','Nesne kaydırma Y (%)']
   ])framing.append(numberInput(label,view[key],value=>set(key,round(value),presentationDevice),
     {id:'presentation-'+key,min:-15,max:15,step:.1}));
-  host.append(framing);
+  if(id!=='camera')host.append(framing);
   if(BOOK_OBJECT_IDS.includes(id)){
     const book=profile.book,device=presentationDevice;
     const editBook=(key,value,child=null)=>mutatePresentation(data=>{
@@ -938,37 +939,16 @@ function renderPresentationInspector(){
       host.append(section);
     };
     if(id==='camera'){
-      group('LCD gövdeye yerleşim',[
-        ['offsetX','Yatay kaydır (px)',-24,24,1,false],
-        ['offsetY','Dikey kaydır (px)',-18,18,1,false],
-        ['widthScale','LCD genişliği (%)',94,106,1,true],
-        ['heightScale','LCD yüksekliği (%)',94,106,1,true],
-      ],true);
-      group('LCD iç boşluklar',[
-        ['bezelPaddingX','Çerçeve yan boşluğu (px)',8,40,1,false],
-        ['bezelPaddingY','Çerçeve üst boşluğu (px)',12,40,1,false],
-        ['contentPadding','İçerik kenar boşluğu (px)',7,22,1,false],
-      ]);
-      group('Arşiv ve oynatıcı',[
-        ['archiveWidth','Arşiv paneli genişliği (px)',250,420,5,false],
-        ['videoMinHeight','Video asgari yüksekliği (px)',180,275,5,false],
-        ['hingeAngle','Açık LCD menteşe açısı (°)',-12,12,.5,false],
-      ]);
-      group('Son bölüm afişi',[
-        ['coverX','Afiş yatay odak (%)',0,100,1,false],
-        ['coverY','Afiş dikey odak (%)',0,100,1,false],
-        ['coverScale','Afiş yakınlaştırma (%)',100,135,1,true],
-        ['coverBrightness','Afiş parlaklığı (%)',70,120,1,true],
-      ]);
-      const poster=details('camera-poster','Kapalı LCD · son bölüm',true);
-      poster.append(el('p',{class:'scene-help',text:previewCameraCover
-        ?'Yerel onaylı yayın · '+previewCameraCover.publishedAt+' · '+previewCameraCover.videoId
-        :'Yerel onaylı yayın afişi bulunamadı. Son afiş ayarları yine kaydedilebilir.'}));
-      poster.append(button(cameraPosterPreview?'Arşiv yerleşimini göster':'Son bölüm afişini göster',()=>{
-        cameraPosterPreview=!cameraPosterPreview;draw();
-      },{id:'camera-poster-preview-toggle','aria-pressed':String(cameraPosterPreview),
-          disabled:!previewCameraCover}));
-      host.append(poster);
+      const section=details('projector-layout','Yansıtma perdesi ve ışık',true);
+      const layout=projectorLayout(presentation);
+      for(const [key,label,min,max,step] of [
+        ['x','Perde sol X (%)',0,90,.1],['y','Perde üst Y (%)',0,92,.1],
+        ['width','Perde genişliği (%)',10,100,.1],['height','Perde yüksekliği (%)',8,100,.1],
+        ['beamOpacity','Işık huzmesi şiddeti (%)',0,100,1],
+      ])section.append(numberInput(label,round(layout[key]*100),value=>mutatePresentation(data=>{
+        data.objects.camera.projection={...projectorLayout(data),[key]:round(value/100)};
+      },'projector:'+key),{id:'projector-'+key,min,max,step}));
+      host.append(section);
     }else{
       group('Parşömen ve mürekkep',[
         ['paperX','Parşömen X (px)',-28,28,1,false],
@@ -999,8 +979,11 @@ function renderPresentationInspector(){
       focusStage=focusPreview?'room':'approach';focusPreview=focusStage!=='room';draw();
     },{id:'presentation-preview',disabled:!focusTargets.has(id),'aria-pressed':String(focusPreview)})));
   host.append(el('div',{class:'scene-visual-actions'},
-    button('Bu nesneyi sıfırla',()=>mutatePresentation(s=>{
+    button(id==='camera'?'Kamera geçiş ve cihaz ayarlarını sıfırla':'Bu nesneyi sıfırla',()=>mutatePresentation(s=>{
+      const {projection,roomPlacement}=s.objects[id];
       s.objects[id]=structuredClone(defaultScenePresentation().objects[id]);
+      if(PHYSICAL_DEVICE_IDS.includes(id)&&roomPlacement)s.objects[id].roomPlacement=roomPlacement;
+      if(id==='camera'&&projection)s.objects[id].projection=projection;
     },'presentation:'+id+':reset'),{id:'presentation-reset'})));
 }
 function exportSelectedAsset(slot,data,suffix=''){
@@ -1681,13 +1664,32 @@ function refreshRobePreview(){
 }
 /** Source-aligned room composition. These pixels are read from the exact
  * reviewed WebP assets already supplied for source editing. This is a static
- * room preview, never a second React/Grabfold/LCD/playback instance.
+ * room preview, never a second React/Grabfold/playback instance.
  */
 function renderRoomObjects(){
   const host=$('#scene-room-objects');
   host.replaceChildren();
   host.hidden=!siteSource||!showRoomObjects||!roomObjects.size;
   if(host.hidden)return;
+  const camera=roomObjects.get('camera'),owner=scene.objects.find(o=>o.id==='camera');
+  if(camera?.foundation&&owner&&!hiddenInRoom('camera')){
+    const rect=projectorLayout(presentation);
+    const lens=owner.anchors.find(a=>a.id==='camera.lens');
+    if(lens){
+      const beam=projectorBeam(rect,roomDevicePlacement(presentation,'camera'),camera.foundation,lens);
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('class','scene-projector-beam');svg.setAttribute('viewBox','0 0 2000 1000');
+      svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');svg.style.opacity=beam.opacity;
+      // Numeric validated geometry only; SVG paint is identical to web.
+      svg.innerHTML=`<defs><linearGradient id="studio-beam-light" gradientUnits="userSpaceOnUse" x1="${beam.x}" y1="${beam.y}" x2="${beam.far}" y2="${beam.top}"><stop stop-color="#ffe6ab" stop-opacity=".37"/><stop offset=".33" stop-color="#fae6ba" stop-opacity=".14"/><stop offset="1" stop-color="#e4decc" stop-opacity=".03"/></linearGradient><filter id="studio-beam-soft"><feGaussianBlur stdDeviation="4"/></filter></defs><polygon points="${beam.points}" fill="url(#studio-beam-light)" filter="url(#studio-beam-soft)"/>`;
+      host.append(svg);
+    }
+    const screen=el('button',{type:'button',class:'scene-projector-screen','aria-label':'Yansıtma perdesi',onclick:()=>selectObject('camera')});
+    Object.assign(screen.style,{left:rect.x*100+'%',top:rect.y*100+'%',width:rect.width*100+'%',height:rect.height*100+'%'});
+    if(previewCameraCover)screen.append(el('img',{src:previewCameraCover.url,alt:'',draggable:false}));
+    if(objectId==='camera')screen.dataset.selected='true';
+    host.append(screen);
+  }
   const asset=(id,path)=>{
     const source=artworkSlots.get(id)?.find(entry=>entry.path===path);
     return source?replacementSource(path,source.image):null;
@@ -1727,7 +1729,11 @@ function renderRoomObjects(){
     if(record.kind==='book')append(record.src,'scene-room-cover',{
       filter:'brightness('+(.81*(presentation.objects[id].book.coverBrightness??1))+') saturate(.78)'
     });
-    else if(id==='camera')append('/scene-assets/camera/research/camera-body.webp','scene-room-camera');
+    else if(id==='camera'){
+      append('/scene-assets/camera/research/camera-body.webp','scene-room-camera');
+      const lens=owner.anchors.find(a=>a.id==='camera.lens');
+      if(lens){const aperture=el('i',{class:'scene-projector-aperture','aria-hidden':'true'});Object.assign(aperture.style,{left:lens.x*100+'%',top:lens.y*100+'%'});node.append(aperture);}
+    }
     else if(id==='vefk-stand'){
       const paper=presentation.objects[id].physical[presentationDevice];
       append('/scene-assets/vefk/vellum.webp','scene-room-paper',{
@@ -1942,6 +1948,7 @@ function renderStoneVisibleOverlay(){
   // The site image stays at the native pose. Only the editor's interaction
   // outline is drawn above photographic books and the full-sized source host.
   const host=$('#scene-controls');
+  if(!host)return;
   for(const item of scene?.objects??[]){
     if(hiddenInRoom(item.id))continue;
     if(!item.editorArea&&!(siteSource&&item.id==='stone-specimen'))continue;
@@ -2107,41 +2114,16 @@ function renderFocusSurface(){
       frame.append(el('i',{class:'scene-focus-index'}));
     }
   }else if(objectId==='camera'){
-    frame.classList.add('scene-focus-camera');
-    const settings=profile.physical[presentationDevice];
-    const body=art('/scene-assets/camera/research/camera-body.webp','scene-focus-camera-body');
-    if(body)frame.append(body);
-    const screen=el('div',{class:'scene-focus-lcd'});
-    Object.assign(screen.style,{
-      left:(50+settings.offsetX/12)+'%',top:(50+settings.offsetY/8)+'%',
-      width:Math.min(89,76*settings.widthScale)+'%',
-      height:Math.min(93,87*settings.heightScale)+'%',
-      transform:'translate(-50%, -50%) rotateY('+settings.hingeAngle+'deg)',
-      padding:(settings.bezelPaddingY/6)+'px '+(settings.bezelPaddingX/6)+'px',
-    });
-    screen.style.setProperty('--archive-pct',Math.min(45,settings.archiveWidth/(presentationDevice==='mobile'?390:1280)*100)+'%');
-    screen.style.setProperty('--player-min-height',Math.min(70,settings.videoMinHeight/820*100)+'%');
-    if(cameraPosterPreview&&previewCameraCover){
-      screen.classList.add('scene-focus-lcd--poster');
-      const poster=el('div',{class:'scene-focus-poster','data-camera-poster-preview':'published'});
-      poster.style.setProperty('--camera-cover-x',settings.coverX+'%');
-      poster.style.setProperty('--camera-cover-y',settings.coverY+'%');
-      poster.style.setProperty('--camera-cover-scale',String(settings.coverScale));
-      poster.style.setProperty('--camera-cover-brightness',String(settings.coverBrightness));
-      const original=previewCameraCover.url;
-      const ambient=el('img',{src:original,alt:'',class:'scene-focus-poster-ambient',draggable:false,decoding:'async'});
-      const face=el('img',{src:original,alt:'',class:'scene-focus-poster-art',draggable:false,decoding:'async'});
-      face.onerror=()=>poster.classList.add('scene-focus-poster--unavailable');
-      poster.append(ambient,face,el('span',{text:'SON YAYIN · '+previewCameraCover.publishedAt,class:'scene-focus-poster-date'}),
-        el('span',{class:'scene-focus-poster-unavailable',text:'Afiş çevrimdışı · Web önizlemesinde tekrar kontrol edilir'}));
-      screen.append(poster);
-    }else{
-      screen.append(el('span',{text:'LCD · ARŞİV',class:'scene-focus-lcd-label'}),
-        el('div',{class:'scene-focus-lcd-layout'},
-          el('div',{class:'scene-focus-lcd-list'},'Kayıt listesi'),
-          el('div',{class:'scene-focus-lcd-player'},'Oynatıcı alanı')));
-    }
-    frame.append(screen);
+    frame.classList.add('scene-focus-projection');
+    frame.style.transform='none';
+    const rect=projectorLayout(presentation),pose=projectorFocusPose(rect);
+    const area=projectorRect({left:0,top:0,width:1,height:1},pose,rect);
+    if(presentationDevice==='mobile')Object.assign(frame.style,{width:'96%',height:'93%'});
+    else Object.assign(frame.style,{width:area.width*100+'%',height:area.height*100+'%'});
+    const film=el('div',{class:'scene-focus-projection-film'});
+    if(previewCameraCover)film.append(el('img',{src:previewCameraCover.url,alt:'',draggable:false}));
+    else film.append(el('span',{text:'Video alanı'}));
+    frame.append(el('header',{text:'İzleme perdesi'}),el('div',{class:'scene-focus-projection-content'},film,el('aside',{text:'Bölüm özeti'})),el('footer',{text:'◀     Kayıtlar     Oynat     ▶'}));
   }else{
     frame.classList.add('scene-focus-vefk');
     const data=profile.physical[presentationDevice];
@@ -2191,7 +2173,10 @@ function applyFocusPreview(){
     const scale=1+((.025+(.06+weight*.003)*view.roomZoom)*progress);
     const x=((.5-target.x)*(5.4+weight*.3)+view.roomShiftX)*progress;
     const y=((.5-target.y)*(3+weight*.2)+view.roomShiftY)*progress;
-    transform=`translate(${x}%, ${y}%) scale(${scale})`;
+    if(objectId==='camera'){
+      const pose=projectorFocusPose(projectorLayout(presentation)),t=focusStage==='return'?.3:1;
+      transform=`translate(${pose.x*t}%, ${pose.y*t}%) scale(${1+(pose.scale-1)*t})`;
+    }else transform=`translate(${x}%, ${y}%) scale(${scale})`;
   }
   const root=$('#scene-viewport');
   root.classList.toggle('presentation-preview',show);
@@ -2204,7 +2189,7 @@ function applyFocusPreview(){
     if(selector!=='#scene-photo')node.style.pointerEvents=show?'none':'';
   }
   $('#coordinate-help').textContent=show
-    ?'2B oda kadraj denemesi · gerçekte kitap, LCD ve Çizim Atölyesi ön planda ayrı hareket eder. Değişiklikler yalnız Kaydet ile taslak olur.'
+    ?'2B oda kadraj denemesi · kitap, perde ve Çizim Atölyesi gerçek web görünümünde kendi geçişlerini kullanır. Değişiklikler yalnız Kaydet ile taslak olur.'
     :siteSource
       ?'Görsel Taşı: bağımsız taş, kaftan, hançer ve sandık katmanlarını yerleştir. Yakınlaştırma yalnız önizlemeyi büyütür.'
       :'Yerel önizleme; yakınlaştırma kaynak pozisyonlarını değiştirmez.';
@@ -2496,7 +2481,7 @@ function installPreview(packet){
     trustedThumbnailUrl(cover.url,cover.videoId)!==cover.url||
     typeof cover.publishedAt!=='string'||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(cover.publishedAt)))
     throw Error('Geçersiz kamera afiş önizlemesi.');
-  previewCameraCover=cover??null;cameraPosterPreview=true;
+  previewCameraCover=cover??null;
   activeControl=null;controlDevice='desktop';controlLanguage='tr';
   focusPreview=false;focusStage='room';
   focusTargets=new Map();
