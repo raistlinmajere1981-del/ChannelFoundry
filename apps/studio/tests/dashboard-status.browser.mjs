@@ -29,7 +29,7 @@ const lang={counts:{ready:3062,missing:236,pending:0,stale:0,errors:0},rows};
    :{state:previewMode==='changed'?'changed':'current'},
   languagesOverview:async()=>{throw new Error('Full language overview must not load on Dashboard');},
   seoOverview:async()=>{throw new Error('Full SEO overview must not load on Dashboard');},
-  analyticsSummary:async()=>({visits:0,activeSeconds:0,areas:[],contents:[],health:{days:7,ready:12,failure:2,retry:1,abandoned:3,runtime:0,reasons:[{code:'publication-timeout',hits:2}],recent:[{code:'publication-timeout',step:4,browser:'Chrome',major:99,os:'Android',duration:'75-150',hits:2,last_at:'2026-12-10 12:00:00'}]}}),
+  analyticsSummary:async()=>({visits:0,activeSeconds:0,areas:[],contents:[],health:{days:7,ready:12,failure:2,retry:1,'auto-retry':1,abandoned:3,runtime:0,reasons:[{code:'publication-http',http_status:304,hits:2}],recent:[{event:'auto-retry',code:'publication-http',http_status:304,step:4,browser:'Chrome',major:99,os:'Android',duration:'75-150',hits:2,last_at:'2026-12-10 12:00:00'}]}}),
   universeWorkspaceList:async()=>[],
 };
 const root=createRoot(document.getElementById('root')!);
@@ -64,8 +64,10 @@ document.body.style.cssText='margin:12px;background:#191919;color:#efe5d1;';
  await page.getByText('6094 sayfa · tamamı onaylı',{exact:true}).waitFor();
  await page.getByText('2 hata · 12 başarılı',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Ayrıntılar →'}).click();
- await page.getByRole('region',{name:'Site Sağlığı'}).getByText('Yayın indirme zaman aşımı',{exact:true}).first().waitFor();
+ await page.getByRole('region',{name:'Site Sağlığı'}).getByText('Yayın HTTP hatası · HTTP 304',{exact:true}).first().waitFor();
  await page.getByText(/Chrome 99 · Android · mühür 4\/12/).waitFor();
+ await page.getByText(/Otomatik tekrar: 1/).waitFor();
+ await page.getByText(/Otomatik tekrar: Yayın HTTP hatası · HTTP 304/).waitFor();
  await page.getByText('Kamera · İngilizce özet bekliyor',{exact:true}).waitFor();
  assert.equal(await page.getByText('Public paketi güncelle',{exact:true}).count(),0,
   '2717 entities vs 2996 total publication records must not trigger update');
