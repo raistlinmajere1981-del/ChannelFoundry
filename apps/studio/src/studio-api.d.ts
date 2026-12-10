@@ -367,7 +367,13 @@ type StudioDashboardStatus = {
   merge: StudioUniverseMergeStatus;
 };
 type StudioDashboardPublicationCheck = {state:"current"|"changed"|"error";error?:string;livePublicationId?:string;localPublicationId?:string};
+type StudioSiteHealth = {
+  days:number; ready:number; failure:number; retry:number; abandoned:number; runtime:number;
+  reasons:Array<{code:string;hits:number}>;
+  recent:Array<{code:string;step:number;browser:string;major:number;os:string;duration:string;hits:number;last_at:string}>;
+};
 type StudioWebsiteInsights = {
+  health?:StudioSiteHealth;
   ok: true; anonymous: true; days: number; visits: number; activeSeconds: number;
   areas: Array<{ area: string; opens: number; views: number; plays: number; completions: number; seconds: number }>;
   daily: Array<{ day: string; visits: number; seconds: number }>;

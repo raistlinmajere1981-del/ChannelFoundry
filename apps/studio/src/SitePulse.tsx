@@ -23,6 +23,7 @@ export default function SitePulse({onNavigate,onAnalytics,seoSummary}:{onNavigat
       <button onClick={onAnalytics}><small>Toplam aktif süre</small><strong>{analytics?`${Math.round(analytics.activeSeconds/60)} dk`:"—"}</strong></button>
     </div>
     <div className="site-pulse-line"><span>En çok vakit geçirilen alan</span><strong>{most?labels[most.area]??most.area:offline?"Sunucu güncellemesi bekliyor":"Henüz veri yok"}</strong></div>
+    <div className="site-pulse-line"><span>Site sağlığı · son 7 gün</span><strong>{analytics?.health ? `${show(analytics.health.failure)} hata · ${show(analytics.health.ready)} başarılı` : "Henüz ölçüm yok"}</strong></div>
     <div className="site-pulse-seo">
       <div><strong>SEO kontrolü</strong><small role="status">{!seoSummary?"SEO denetleniyor…":seoSummary.draftCount?`${seoSummary.pages} sayfa · ${seoSummary.draftCount} kayıt incelenecek`:`${seoSummary.pages} sayfa · tamamı onaylı`}</small></div>
       <button onClick={()=>go("seo")}>SEO Atölyesi →</button>

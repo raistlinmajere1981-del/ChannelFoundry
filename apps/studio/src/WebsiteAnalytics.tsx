@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import SiteHealth from "./SiteHealth";
 
 const labels: Record<string,string> = { evren: "Evren Kitabı", topluluk: "Topluluk", kamera: "Kamera", vefk: "Vefk Atölyesi" };
 const format = (value: number) => new Intl.NumberFormat("tr-TR").format(value);
@@ -80,6 +81,7 @@ export default function WebsiteAnalytics() {
       </section>
     </div>
     <p className="insight-footnote">Ziyaret oturumu aynı sekmedeki yenilemeleri tek sayar; sekme veya tarayıcı yeniden açıldığında yeni oturum başlayabilir. Bu bir tekil insan sayısı değildir. Aktif süre yaklaşık ölçümdür. Sunucuda yalnızca anonim günlük toplamlar saklanır.</p>
+    <SiteHealth data={data?.health} busy={busy}/>
     <section className="insight-reset" aria-label="İstatistik yönetimi">
       <div><strong>İstatistik yönetimi</strong><p>Testlerin ardından yayına temiz sayaçlarla başlamak için kullanılır. Yalnız analitik kayıtlarını siler; topluluk, yayın ve SEO verileri etkilenmez.</p></div>
       {!resetPrompt ? <button type="button" className="insight-reset-open" disabled={busy || resetBusy} onClick={() => {setError("");setSuccess("");setResetPrompt(true);}}>İstatistikleri sıfırla</button> :
