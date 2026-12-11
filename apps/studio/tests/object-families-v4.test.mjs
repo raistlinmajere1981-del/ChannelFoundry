@@ -5,14 +5,14 @@ import {siteSceneSource} from '../scene-workshop-site.mjs';
 import {OBJECT_FAMILIES_V4,objectFamilyReport,familyForObject} from '../src/scene-workspace/object-families-v4.mjs';
 import {webpDimensions} from '../scene-asset-overrides.mjs';
 const source=siteSceneSource();
-test('14 canonical objects have a physical migration family and exact effect anchors',async()=>{
+test('15 canonical objects have a physical migration family and exact effect anchors',async()=>{
   const snapshot=await source.snapshot();
   const visuals=source.objectVisuals(snapshot);
   const report=objectFamilyReport(snapshot.scene,visuals);
-  assert.equal(report.entries.length,14);
-  assert.equal(report.verifiedSources,14);
-  assert.equal(OBJECT_FAMILIES_V4.length,14);
-  assert.deepEqual(report.counts,{independent:14,partial:0,'needs-art':0});
+  assert.equal(report.entries.length,15);
+  assert.equal(report.verifiedSources,15);
+  assert.equal(OBJECT_FAMILIES_V4.length,15);
+  assert.deepEqual(report.counts,{independent:14,partial:1,'needs-art':0});
   assert.deepEqual(report.extras,[]);
   assert.equal(report.entries.reduce((n,e)=>n+e.effects.length,0),snapshot.scene.effects.length);
   assert.equal(report.entries.reduce((n,e)=>n+e.enabledEffectCount,0),snapshot.scene.effects.filter(e=>e.enabled).length);

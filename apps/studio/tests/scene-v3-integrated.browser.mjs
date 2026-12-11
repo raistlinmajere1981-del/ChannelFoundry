@@ -25,7 +25,7 @@ try{
    };
    window.__mountStudioSceneV3();
  },packet);
- await page.waitForFunction(()=>document.querySelectorAll('.scene-tree-object').length===14,undefined,{timeout:8500}).catch(async e=>{console.log('ROOT HTML',String(await page.locator('body').innerText()).slice(0,1600));console.log('ROOT COUNTS',await page.evaluate(()=>({root:!!document.querySelector('.scene-editor-root'), tree:!!document.querySelector('#object-list'), html:document.querySelector('#object-list')?.innerHTML.slice(0,1000), error:document.querySelector('.scene-workshop-status')?.innerText})));throw e});
+ await page.waitForFunction(()=>document.querySelectorAll('.scene-tree-object').length===15,undefined,{timeout:8500}).catch(async e=>{console.log('ROOT HTML',String(await page.locator('body').innerText()).slice(0,1600));console.log('ROOT COUNTS',await page.evaluate(()=>({root:!!document.querySelector('.scene-editor-root'), tree:!!document.querySelector('#object-list'), html:document.querySelector('#object-list')?.innerHTML.slice(0,1000), error:document.querySelector('.scene-workshop-status')?.innerText})));throw e});
  assert.equal(await page.locator('iframe').count(),0,'no iframe in Studio scene module');
  assert.equal(await page.locator('.scene-tree-effect').count(),source.scene.effects.length,'effect rows nested under object tree');
  assert.equal(await page.locator('#scene-photo').evaluate(n=>n.hidden),false);

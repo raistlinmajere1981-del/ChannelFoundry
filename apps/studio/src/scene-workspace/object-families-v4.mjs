@@ -63,6 +63,10 @@ export const OBJECT_FAMILIES_V4=Object.freeze([
   part('fixed','Sabit sarkaç gövdesi','ready','/scene-assets/metal-pendulum/fixed.webp'),
   part('pendant','Hareketli metal parça','ready','/scene-assets/metal-pendulum/pendant.webp')
  ],['metal-pendulum.table-contact']),
+ family('stove-kettle','Oda objesi','partial',[
+  part('fire','Kuzine alevi ve ışığı','ready',null,'Ana oda fotoğrafındaki camın içinde hareketli alev ve sıcak ışık'),
+  part('steam','Demlik buharı','ready',null,'Fotoğrafa bağlı ince buhar')
+ ],['stove-kettle.fire','stove-kettle.steam']),
 ]);
 export const OBJECT_FAMILY_STAGES=Object.freeze({
   independent:'Bağımsız web katmanı',

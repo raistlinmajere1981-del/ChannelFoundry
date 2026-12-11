@@ -13,6 +13,7 @@ import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {randomUUID,createHash} from 'node:crypto';
 import {BIRDESENGOR_SITE,siteSceneSource} from './scene-workshop-site.mjs';
+import {ROOM_BACKGROUND_ASSET} from './scene-asset-overrides.mjs';
 
 const FOCUS=new Set(['research-journal','community-journal','camera','vefk-stand']);
 const STAGES=new Set(['room','approach','open','return']);
@@ -148,12 +149,13 @@ export async function captureSceneRuntime(input,{site=siteSceneSource(),onReady}
     const temporarilyRevealed=input.stage!=='room'&&
       capturePresentation.objects[input.objectId].roomVisible===false;
     if(temporarilyRevealed)capturePresentation.objects[input.objectId].roomVisible=true;
-    await context.addInitScript(({presentation,scene})=>{
+    await context.addInitScript(({presentation,scene,replacedRoomPlate})=>{
       Object.defineProperty(window,'__BDSG_SCENE_CAPTURE__',{
-        value:{mode:'studio-validated-readonly',presentation,scene},
+        value:{mode:'studio-validated-readonly',presentation,scene,replacedRoomPlate},
         writable:false,configurable:false,
       });
-    },{presentation:capturePresentation,scene:input.scene});
+    },{presentation:capturePresentation,scene:input.scene,
+      replacedRoomPlate:draftAssetBytes.has(ROOM_BACKGROUND_ASSET)});
     const page=await context.newPage();
     page.setDefaultTimeout(25000);
     const errors=[];
@@ -184,7 +186,7 @@ export async function captureSceneRuntime(input,{site=siteSceneSource(),onReady}
           headers:{'cache-control':'no-store'},
           body:request.method()==='HEAD'?Buffer.alloc(0):draftAssetBytes.get(url.pathname)});
       }
-      if(url.pathname==='/api/publication'){
+      if(['/api/publication','/api/publication/'].includes(url.pathname)){
         return route.fulfill({status:200,contentType:'application/json',
           headers:{'cache-control':'no-store'},body:JSON.stringify(fixture)});
       }
@@ -196,6 +198,12 @@ export async function captureSceneRuntime(input,{site=siteSceneSource(),onReady}
     await page.goto(origin,{waitUntil:'domcontentloaded',timeout:35000});
     await page.locator('#entrance').waitFor({state:'detached',timeout:40000});
     await page.locator('.scene-root').waitFor({state:'visible',timeout:15000});
+    if(input.stage==='room' && await page.locator('.room-details').count()){
+      // Only the Studio still waits for optional art. Capture the static
+      // room if its local preview cannot decode a replacement.
+      const layers=capturePresentation.aquarium?.enabled?['.ceiling-aquarium']:[];
+      await Promise.all(layers.map(selector=>page.locator(selector).waitFor({state:'visible',timeout:3500}).catch(()=>{})));
+    }
     if(input.stage!=='room'){
       const control=page.getByTestId('scene-object-'+input.objectId);
       await control.waitFor({state:'visible'});

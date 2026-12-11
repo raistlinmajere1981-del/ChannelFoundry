@@ -31,12 +31,12 @@ try{
     };
     window.__mountStudioSceneV3();
   },packet);
-  await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===14);
+  await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===15);
   assert.equal(await page.locator('.scene-tree-group:not([data-tree-group="Sahne kontrolleri"])').count(),1,'no site-specific hardcoded object categories');
   assert.equal(await page.locator('[data-tree-group="Sahne kontrolleri"]').count(),1,'the native language switch is a separate site control, not an effect object');
   const webp=readFileSync(new URL('../../../channels/birdesengor/web/public/scene-assets/stone/jade-rock.webp',import.meta.url));
   await page.locator('#new-artwork-file').setInputFiles({name:'v4-artwork.webp',mimeType:'image/webp',buffer:webp});
-  await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===15,{timeout:12000});
+  await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===16,{timeout:12000});
   assert.equal(await page.locator('#visual-source-settings').isVisible(),true);
   assert.equal(await page.locator('#scene-image-optimization-mode').inputValue(),'balanced');
   assert.equal(await page.locator('#scene-image-optimization-maxedge').inputValue(),'0');
@@ -74,7 +74,7 @@ try{
   const candidate=await page.evaluate(()=>window.__sceneEditor.getScene());
   assert.equal(site.readiness(candidate,source).ready,true,site.readiness(candidate,source).problems.join('\n'));
   await page.getByRole('button',{name:/^Kaydet/}).click();
-  await page.waitForFunction(()=>window.__studioSceneSave?.scene?.objects?.length===15);
+  await page.waitForFunction(()=>window.__studioSceneSave?.scene?.objects?.length===16);
   const saved=await page.evaluate(()=>window.__studioSceneSave);
   assert.equal(saved.assets.length,2);
   assert.ok(saved.assets.some(asset=>asset.path===created.visual.asset));

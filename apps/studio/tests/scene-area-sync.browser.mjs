@@ -37,7 +37,7 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url+'/tests/scene-v3-harness.html',{waitUntil:'domcontentloaded'});
   await page.evaluate(data=>{window.channelFoundryStudio={sceneWorkshopLoad:async()=>data,sceneWorkshopSave:async()=>({sourceHash:data.sourceHash,readiness:data.readiness}),onSceneWorkshopProgress:()=>()=>{}};window.__mountStudioSceneV3()},packet);
-  await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects?.length===14,null,{timeout:25000});
+  await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects?.length===15,null,{timeout:25000});
   const snap=()=>page.evaluate(()=>window.__sceneEditor.snapshot()),get=(s,id)=>s.scene.objects.find(o=>o.id===id);
   const change=async(id,value)=>{await page.locator(id).fill(String(value));await page.locator(id).press('Tab')};
   // Exact photo-book alignment from independently edited hit box, then undo.

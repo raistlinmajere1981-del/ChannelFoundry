@@ -38,7 +38,7 @@ try{
     };
     window.__mountStudioSceneV3();
   },packet);
-  await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===14,{timeout:15000});
+  await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===15,{timeout:15000});
   const snapshot=()=>page.evaluate(()=>window.__sceneEditor.snapshot());
   const bookObject='research-journal';
   assert.equal(await page.locator('[data-room-object="'+bookObject+'"]').count(),1);

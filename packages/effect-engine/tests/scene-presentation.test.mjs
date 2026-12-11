@@ -1,7 +1,26 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {defaultScenePresentation,validateScenePresentation,focusProfile,FOCUS_OBJECT_IDS} from '../src/model/scene-presentation.mjs';
+import {defaultScenePresentation,validateScenePresentation,focusProfile,FOCUS_OBJECT_IDS,aquariumSettings} from '../src/model/scene-presentation.mjs';
+test('the ceiling aquarium is optional on existing presentations and validates its Studio controls',()=>{
+ const scene=defaultScenePresentation();
+ assert.equal(validateScenePresentation(scene).aquarium,undefined);
+ for(const enabled of [false,true]){
+  scene.aquarium={enabled,speed:.4,intensity:0};
+  assert.equal(validateScenePresentation(scene),scene);
+ }
+ assert.equal(aquariumSettings(scene.aquarium).mantleSize,1);
+ assert.equal(aquariumSettings(scene.aquarium).bubblesEnabled,true);
+ assert.equal(aquariumSettings(scene.aquarium).bubbleDistance,42);
+ assert.equal(aquariumSettings(scene.aquarium).bubbleSize,1.15);
+ assert.equal(validateScenePresentation({...scene,aquarium:{...scene.aquarium,bubblesEnabled:false,bubbleIntensity:.4,bubbleFrequency:1.5}}).aquarium.bubblesEnabled,false);
+ assert.deepEqual(['mantle','coil','veil'].map(k=>aquariumSettings(scene.aquarium)[k+'Count']),[1,2,1]);
+ assert.equal(validateScenePresentation({...scene,aquarium:{...scene.aquarium,mantleCount:2,coilCount:4,veilCount:0}}).aquarium.coilCount,4);
+ assert.equal(validateScenePresentation({...scene,aquarium:{...scene.aquarium,mantleSize:1.1,coilSpeed:.8,light:0,particles:0,body:1.2,depth:.5}}).aquarium.light,0);
+ for(const change of [{bubbleDistance:11},{bubbleDistance:65},{bubbleSize:.69},{bubbleSize:1.61},{bubblesEnabled:1},{bubbleIntensity:-.1},{bubbleIntensity:1.01},{bubbleFrequency:.49},{bubbleFrequency:1.51},{mantleCount:3},{coilCount:5},{veilCount:-1},{coilCount:1.5},{mantleSize:1.16},{coilSpeed:.59},{particles:1.01},{depth:-.1},{body:NaN},{light:2},{veilSize:'1'},{enabled:1},{speed:0},{speed:1.61},{intensity:NaN},{intensity:1.51},{count:9}]){
+  assert.throws(()=>validateScenePresentation({...scene,aquarium:{...scene.aquarium,...change}}));
+ }
+});
 test('four-object presentation remains valid after live Studio calibration',()=>{
  const current=JSON.parse(readFileSync(new URL('../../../channels/birdesengor/web/src/scene/data/scene-presentation.v1.json',import.meta.url),'utf8'));
  const defaults=defaultScenePresentation();

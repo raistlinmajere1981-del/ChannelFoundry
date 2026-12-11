@@ -137,10 +137,40 @@ const within=(value,range,label,whole=false)=>{
   if(!Number.isFinite(value)||(whole&&!Number.isInteger(value))||value<range[0]||value>range[1])
     throw Error(label+': '+range.join('–')+(whole?' tam sayı':' sayı')+' gerekli.');
 };
+// Older presentations may omit aquarium or any of the optional tuning fields.
+export const STATIC_AQUARIUM=Object.freeze({enabled:false,speed:1,intensity:1});
+export const AQUARIUM_TUNING=Object.freeze({
+  light:.8,particles:.35,depth:1,body:1,
+  mantleSpeed:1,mantleSize:1,coilSpeed:1,coilSize:1,veilSpeed:1,veilSize:1,
+  mantleCount:1,coilCount:2,veilCount:1,
+  bubblesEnabled:true,bubbleIntensity:.9,bubbleFrequency:1,bubbleDistance:42,bubbleSize:1.15,
+});
+export const AQUARIUM_LIMITS=Object.freeze({
+  speed:[.4,1.6],intensity:[0,1.5],light:[0,1.5],particles:[0,1],
+  depth:[0,1],body:[0,1.5],
+  mantleSpeed:[.6,1.5],mantleSize:[.65,1.15],
+  coilSpeed:[.6,1.5],coilSize:[.65,1.15],
+  veilSpeed:[.6,1.5],veilSize:[.65,1.15],
+  mantleCount:[0,2],coilCount:[0,4],veilCount:[0,2],
+  bubbleIntensity:[0,1],bubbleFrequency:[.5,1.5],bubbleDistance:[12,64],bubbleSize:[.7,1.6],
+});
+export function aquariumSettings(settings){
+  return {...STATIC_AQUARIUM,...AQUARIUM_TUNING,...settings};
+}
 export function validateScenePresentation(input){
   exactKeys(input,['version','sceneId','objects','controls',
-    ...(input?.appearance!==undefined?['appearance']:[])],'Sahne sunumu');
+    ...(input?.appearance!==undefined?['appearance']:[]),
+    ...(input?.aquarium!==undefined?['aquarium']:[])],'Sahne sunumu');
   if(input.appearance!==undefined)validateSceneAppearance(input.appearance);
+  if(input.aquarium!==undefined){
+    const aquarium=input.aquarium;
+    exactKeys(aquarium,[...Object.keys(STATIC_AQUARIUM),...Object.keys(AQUARIUM_TUNING).filter(key=>Object.hasOwn(aquarium??{},key))],'Tavan akvaryumu');
+    if(typeof aquarium.enabled!=='boolean')throw Error('Akvaryum etkinliği boolean olmalı.');
+    if(Object.hasOwn(aquarium,'bubblesEnabled')&&typeof aquarium.bubblesEnabled!=='boolean')
+      throw Error('Kabarcık etkinliği boolean olmalı.');
+    for(const [key,range] of Object.entries(AQUARIUM_LIMITS))
+      if(Object.hasOwn(aquarium,key))within(aquarium[key],range,'aquarium.'+key,key.endsWith('Count'));
+  }
   if(input.version!==1||input.sceneId!==PRESENTATION_SCENE_ID)
     throw Error('Sahne sunumunun sürümü veya sahne kimliği geçersiz.');
   exactKeys(input.controls,['languageSwitch'],'Sahne kontrolleri');

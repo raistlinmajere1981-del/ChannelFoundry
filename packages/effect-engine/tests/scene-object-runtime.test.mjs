@@ -524,3 +524,28 @@ test('hover can listen on a distinct focus button while drawing in a non-interac
     assert.equal(button.listenerCount('click'),0);
   }finally{env.restore();}
 });
+
+
+test('paused idle interactive overlay repaints once without recursively syncing',()=>{
+  const env=installEnvironment();
+  try{
+    const scene=fixture();
+    scene.effects=scene.effects.filter(effect=>effect.id==='glow-1');
+    scene.effects[0].trigger='hover';
+    const overlay=createObjectOverlay(env.object,compileObjectScene(scene),{objectId:'candle',ticker:env.ticker,interactive:true});
+    env.intersections[0].trigger(true);
+    const before=overlay.inspect().frames;
+    overlay.setPaused(true);
+    assert.equal(overlay.inspect().frames,before+1);
+    assert.equal(overlay.inspect().elapsed,0);
+    assert.equal(env.ticker.activeCount,0);
+    overlay.refresh();
+    assert.equal(overlay.inspect().frames,before+2);
+    overlay.setPaused(false);
+    assert.equal(env.ticker.activeCount,0);
+    env.object.dispatch('pointerenter');
+    env.ticker.tick(.1);
+    assert.ok(overlay.inspect().interactions[0].progress>0);
+    overlay.destroy();
+  }finally{env.restore();}
+});

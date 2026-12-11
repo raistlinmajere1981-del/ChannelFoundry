@@ -41,7 +41,7 @@ try{
     };
     window.__mountStudioSceneV3();
   },data);
-  await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects?.length===14,{timeout:30000});
+  await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects?.length===15,{timeout:30000});
   const snapshot=()=>page.evaluate(()=>window.__sceneEditor.snapshot());
   const change=async(selector,value)=>{
     await page.locator(selector).fill(String(value));

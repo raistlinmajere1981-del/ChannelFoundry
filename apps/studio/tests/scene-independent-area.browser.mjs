@@ -39,7 +39,7 @@ try{
     };
     window.__mountStudioSceneV3();
   },packet);
-  await page.waitForFunction(()=>window.__sceneEditor?.snapshot()?.scene?.objects?.length===14);
+  await page.waitForFunction(()=>window.__sceneEditor?.snapshot()?.scene?.objects?.length===15);
   const snap=()=>page.evaluate(()=>window.__sceneEditor.snapshot());
   const find=(snapshot,id)=>snapshot.scene.objects.find(x=>x.id===id);
   const change=async(id,value)=>{await page.locator(id).fill(String(value));await page.locator(id).press('Tab');};

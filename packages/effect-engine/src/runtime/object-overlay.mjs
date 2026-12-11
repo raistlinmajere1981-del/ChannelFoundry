@@ -203,7 +203,8 @@ export function createObjectOverlay(objectElement, config, options={}) {
     totalCost+=cost;
     slowFrames=cost>6?slowFrames+1:Math.max(0,slowFrames-1);
     if(slowFrames>=30&&fps>15){fps=15;dprLimit=1;slowFrames=0;stop();resize();}
-    if(layers.some(layer=>layer.interaction)&&!layers.some(layer=>!layer.interaction||(
+    // A paused repaint is already inside sync(); do not re-enter it.
+    if(!paused&&layers.some(layer=>layer.interaction)&&!layers.some(layer=>!layer.interaction||(
       options.interactive===true&&layer.interaction.state().active)))sync();
   }
   function resize(){

@@ -4,7 +4,9 @@ import {el,button,field,download,readFile} from './dom.mjs';
 import {numberInput,checkField} from './scene-inspector-controls.mjs';
 import {adaptSceneImage,sceneImageProfile,SCENE_IMAGE_MODES,summarizeSceneImage} from './scene-image-optimizer.mjs';
 import {renderCompositionOverlay,renderEffectMarkerOverlay} from './scene-overlays.mjs';
-import {renderSceneAppearanceInspector} from './scene-appearance-inspector.mjs';
+import {renderSceneAppearanceInspector,renderAquariumInspector} from './scene-appearance-inspector.mjs';
+import {mountRoomDetails} from '../../../../channels/birdesengor/web/src/effects/aquarium/roomDetails.js';
+import {roomDetailArt} from '../../../../channels/birdesengor/web/src/effects/aquarium/art.js';
 import {renderObjectFamilyInspector as renderFamilyPanel} from './scene-object-family-inspector.mjs';
 import {layoutSceneViewport,renderViewportControls} from './scene-viewport-layout.mjs';
 import {sceneProfiles,profileForEffect,applySceneProfile,basicControls,assertSiteStructure} from './scene-ux.mjs';
@@ -24,7 +26,7 @@ import {SCENE_SCREEN_OPTIONS,sceneScreenProfile} from './scene-viewport-profiles
 import {defaultLanguageSwitchLayout} from '../../../../packages/effect-engine/src/model/language-switch-layout.mjs';
 import {defaultRoomDevicePlacement,roomDevicePlacement} from '../../../../packages/effect-engine/src/model/scene-presentation.mjs';
 import {COMPOSITION_MODES,compositionGuideForScene} from './composition-plan-v4.mjs';
-import {objectFamilyReport,familyForObject} from './object-families-v4.mjs';
+import {OBJECT_FAMILIES_V4,objectFamilyReport,familyForObject} from './object-families-v4.mjs';
 import {sceneAppearanceStyle} from '../../../../packages/effect-engine/src/model/scene-appearance.mjs';
 import {materialGroundingStyle,materialToneForStudio} from '../../../../packages/effect-engine/src/model/material-grounding.mjs';
 import {defaultScenePresentation,defaultClosedBookPlacement,validateScenePresentation,FOCUS_OBJECT_IDS,BOOK_OBJECT_IDS,PHYSICAL_DEVICE_IDS} from '../../../../packages/effect-engine/src/model/scene-presentation.mjs';
@@ -91,6 +93,16 @@ let compositionMode='off';
 let backgroundMeta=null,backgroundOriginal='',screenPreset='room',
   screenWidth=390,screenHeight=844;
 let backgroundAssetsExpanded=false; // transient inspector disclosure state
+const detailLayer=el('div',{class:'room-details',id:'scene-room-details','aria-hidden':'true'});
+$('#scene-photo').after(detailLayer);
+let roomDetails=null;
+function syncRoomDetails(){
+  if(!roomDetails)return;
+  detailLayer.hidden=!showPhoto||assetReplacements.has(backgroundMeta.asset);
+  const settings=presentation?.aquarium;
+  roomDetails.update(settings&&{...settings,enabled:settings.enabled && showEffects},
+    playing && !focusPreview && !detailLayer.hidden);
+}
 function syncBackgroundPhoto(){
   if(!backgroundMeta)return;
   const photo=$('#scene-photo'),src=replacementSource(backgroundMeta.asset,backgroundOriginal);
@@ -1116,6 +1128,8 @@ function renderLayerInspector(){
 }
 function renderAppearanceInspector(host){
   if(!siteSource||!presentation)return;
+  if(roomDetails&&!assetReplacements.has(backgroundMeta.asset))
+    renderAquariumInspector(host,presentation.aquarium,mutatePresentation);
   renderSceneAppearanceInspector(host,{
     appearance:presentation.appearance,mutatePresentation,round
   });
@@ -2180,7 +2194,7 @@ function applyFocusPreview(){
   }
   const root=$('#scene-viewport');
   root.classList.toggle('presentation-preview',show);
-  for(const selector of ['#scene-photo','#scene-room-objects','#scene-objects','#scene-markers','#scene-controls']){
+  for(const selector of ['#scene-photo','#scene-room-details','#scene-room-objects','#scene-objects','#scene-markers','#scene-controls']){
     const node=$(selector);
     if(!node)continue;
     node.style.transform=transform;
@@ -2224,6 +2238,7 @@ function draw(){
   renderLayerInspector();
   syncBackgroundPhoto();
   syncAppearancePreview();
+  syncRoomDetails();
   renderBackgroundInspector();
   renderVeilInspector();
   renderEffectInspector();
@@ -2465,7 +2480,7 @@ function installPreview(packet){
   objectVisualSources=Array.isArray(packet.objectVisuals)?structuredClone(packet.objectVisuals):[];
   if(siteSource&&objectVisualSources.length){
     const known=new Set(packet.scene.objects.map(item=>item.id));
-    if(objectVisualSources.length!==14||objectVisualSources.some(v=>
+    if(objectVisualSources.length!==OBJECT_FAMILIES_V4.length||objectVisualSources.some(v=>
       !v||typeof v.id!=='string'||!known.has(v.id)||!Array.isArray(v.layers)))
       throw Error('V4 kaynak manifest envanteri eksik veya geçersiz.');
     objectFamilyReport(packet.scene,objectVisualSources);
@@ -2527,6 +2542,15 @@ function installPreview(packet){
   if(!preview)$('#scene-viewport').style.aspectRatio='';
   if(preview)photo.src=backgroundMeta?replacementSource(backgroundMeta.asset,preview):preview;
   else photo.removeAttribute('src');
+  roomDetails?.destroy();
+  roomDetails=null;
+  if(siteSource&&backgroundMeta?.roomDetails){
+    const art=backgroundMeta.roomDetails;
+    if(Object.keys(roomDetailArt).some(key=>typeof art[key]!=='string'||
+      art[key].length>1024*1024||!/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(art[key])))
+      throw Error('Akvaryumun önizleme kaynağı geçersiz.');
+    roomDetails=mountRoomDetails(detailLayer,art);
+  }
   photo.hidden=!preview||!showPhoto;
   $('#scene-viewport').classList.toggle('has-photo',Boolean(preview)&&showPhoto);
   $('#visual-edit-mode').disabled=!siteSource&&!packet.genericEditable;
@@ -2795,6 +2819,7 @@ $('#undo').onclick=()=>travel('undo');
 $('#redo').onclick=()=>travel('redo');
 $('#play').onclick=()=>{
   playing=!playing;
+  syncRoomDetails();
   previewHandle?.setPaused(!playing);
   $('#play').textContent=playing?'Ⅱ Duraklat':'▶ Oynat';
   $('#play').setAttribute('aria-pressed',String(playing));
@@ -2814,6 +2839,7 @@ if($('#open-background'))$('#open-background').onclick=()=>{
 };
 $('#show-photo').onclick=()=>{
   showPhoto=!showPhoto;
+  syncRoomDetails();
   $('#scene-photo').hidden=!showPhoto;
   $('#scene-viewport').classList.toggle('has-photo',showPhoto);
   $('#show-photo').setAttribute('aria-pressed',String(showPhoto));
@@ -2834,6 +2860,7 @@ $('#show-hit-areas').onclick=()=>{
 };
 $('#show-effects').onclick=()=>{
   showEffects=!showEffects;previewHandle?.setEnabled(showEffects);
+  syncRoomDetails();
   $('#show-effects').setAttribute('aria-pressed',String(showEffects));
 };
 $('#show-markers').onclick=()=>{
@@ -3106,6 +3133,8 @@ return {
     return {scene:structuredClone(scene),assets,presentation:structuredClone(presentation)};
   },
   destroy(){
+    roomDetails?.destroy();
+    detailLayer.remove();
     captureSequence++;
     closeRealSession();
     $('#scene-real-preview-dialog')?.close();

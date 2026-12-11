@@ -74,7 +74,7 @@ test('normalized room hit areas are validated and independent of editor pose', a
   const path=new URL('../../../channels/birdesengor/web/src/effects/birdesengor-effects.v2.json',import.meta.url);
   const scene=JSON.parse(readFileSync(path,'utf8'));
   assert.equal(validateProject(scene),scene);
-  assert.equal(scene.objects.filter(item=>item.hitArea).length,14);
+  assert.equal(scene.objects.filter(item=>item.hitArea).length,15);
   const changed=structuredClone(scene);
   changed.objects[0].hitArea.x=.5;
   changed.objects[0].hitArea.width=.1;

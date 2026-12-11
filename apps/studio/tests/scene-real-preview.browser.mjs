@@ -59,7 +59,7 @@ try{
     };
     window.__mountStudioSceneV3();
   },packet);
-  await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===14);
+  await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===15);
   await page.locator('#object-select-candle').click();
   assert.equal(await page.locator('#focus-real-capture').isVisible(),false,
     'preview requires a selected focus object');

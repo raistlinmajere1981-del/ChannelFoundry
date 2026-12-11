@@ -40,7 +40,7 @@ try {
     };
     window.__mountStudioSceneV3();
   },packet);
-  await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===14);
+  await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===15);
   const snap=()=>page.evaluate(()=>window.__sceneEditor.snapshot());
   const original=await snap();
   const book=page.locator('[data-room-object="research-journal"]');

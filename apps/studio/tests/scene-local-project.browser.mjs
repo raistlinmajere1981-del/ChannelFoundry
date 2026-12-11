@@ -56,7 +56,7 @@ try{
    };
    window.__mountStudioSceneV3();
  },{packets,local});
- await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===14,{timeout:15000});
+ await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===15,{timeout:15000});
  assert.equal(await page.getByRole('button',{name:'Canlı yayın'}).count(),1);
  await page.locator('[aria-label="Sahne projesi"]').selectOption(local.id);
  await page.waitForFunction(id=>window.__sceneEditor?.getScene()?.sceneId==='local-'+id,local.id);

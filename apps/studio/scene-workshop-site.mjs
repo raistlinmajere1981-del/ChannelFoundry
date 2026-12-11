@@ -10,6 +10,7 @@ import {PHYSICAL_ART_SLOTS,ALL_PHYSICAL_ART_PATHS} from './scene-physical-art.mj
 import {closedBooksFor} from '../../channels/birdesengor/web/src/book/closedBookLayout.js';
 import {buildVideoCatalog} from '../../channels/birdesengor/web/src/camera/videoCatalog.js';
 import {validateScenePresentation} from '../../packages/effect-engine/src/model/scene-presentation.mjs';
+import {roomDetailArt, ROOM_DETAIL_PLATE_REVISION} from '../../channels/birdesengor/web/src/effects/aquarium/art.js';
 
 export const BIRDESENGOR_SITE=resolve(dirname(fileURLToPath(import.meta.url)),'../../channels/birdesengor/web');
 export const SITE_SCENE='src/effects/birdesengor-effects.v2.json';
@@ -134,6 +135,10 @@ export function siteSceneSource(root=BIRDESENGOR_SITE){
    }
   }
   visit(ROOT);
+  visit('src/effects/aquarium/roomDetails.js'); // Loaded after the web entrance.
+  const detailCss='src/effects/aquarium/roomDetails.css';
+  entries.set(detailCss,read(detailCss));
+  for(const asset of Object.values(roomDetailArt))entries.set('public'+asset,read('public'+asset));
   const sourceManifest=JSON.parse(entries.get(MANIFEST));
   for(const object of (sourceManifest.objects??[]).filter(o=>o.motionLayers?.length||INDEPENDENT_ROOM_MATERIAL_IDS.includes(o.id))){
     for(const asset of [object.visual.asset,...(object.visual.layers??[]).map(layer=>layer.asset)]){
@@ -246,7 +251,7 @@ export function siteSceneSource(root=BIRDESENGOR_SITE){
  function cameraCover(){
    const filename=resolve(root,'../.local-data/studio/public-export/content/publication.json');
    try{
-     if(realpathSync(filename)!==filename||statSync(filename).size>12*1024*1024)return null;
+     if(realpathSync(filename)!==filename||statSync(filename).size>32*1024*1024)return null;
      const published=JSON.parse(readFileSync(filename,'utf8'));
      const item=buildVideoCatalog(published).videos.find(video=>video.thumbnailUrl);
      return item?{url:item.thumbnailUrl,videoId:item.videoId,publishedAt:item.publishedAt}:null;
@@ -320,7 +325,10 @@ export function siteSceneSource(root=BIRDESENGOR_SITE){
   if(width!==2*height||!/\.study-frame\s*\{[^}]*aspect-ratio:\s*2\s*;/s.test(state.entries.get(STAGE_CSS).toString('utf8'))
     ||!state.entries.get(ROOT).toString('utf8').includes("const ROOM_PLATE = '"+ROOM_BACKGROUND_ASSET+"';"))
     throw Error('Oda görselinin 2:1 kadrajı veya gerçek web kaynak yolu eşleşmiyor.');
-  return {asset:ROOM_BACKGROUND_ASSET,width,height,bytes:bytes.length,aspect:2,
+  const matches=createHash('sha256').update(bytes).digest('hex').startsWith(ROOM_DETAIL_PLATE_REVISION);
+  const roomDetails=matches?Object.fromEntries(Object.entries(roomDetailArt).map(([key,asset])=>
+    [key,'data:image/webp;base64,'+state.entries.get('public'+asset).toString('base64')])):null;
+  return {asset:ROOM_BACKGROUND_ASSET,width,height,bytes:bytes.length,aspect:2,roomDetails,
     layout:'contain',note:'Oda normal görünümünde kenarlar kesilmez; sahne 2:1 olarak ekrana sığdırılır.'};
  }
  async function stage(scene,expectedSourceHash,assets=[],presentation=null){

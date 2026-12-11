@@ -35,7 +35,7 @@ try{
     };
     window.__mountStudioSceneV3();
   },packet);
-  try { await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===14||Boolean(document.querySelector('strong[role=alert]')),{timeout:30000}); }
+  try { await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===15||Boolean(document.querySelector('strong[role=alert]')),{timeout:30000}); }
   catch(e){
     console.error('Studio load diagnosis:',await page.evaluate(()=>({
       mounted:Boolean(window.__sceneEditor),

@@ -33,8 +33,8 @@ try{
   };
   window.__mountStudioSceneV3();
  },data);
- await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===14);
- assert.equal(await page.locator('.scene-tree-object').count(),14);
+ await page.waitForFunction(()=>window.__sceneEditor?.getScene()?.objects.length===15);
+ assert.equal(await page.locator('.scene-tree-object').count(),15);
  assert.equal(await page.locator('.scene-tree-control').count(),1);
  assert.equal(await page.locator('#scene-language-switch').count(),1);
  await page.locator('#scene-control-select-languageSwitch').click();
@@ -90,7 +90,7 @@ try{
  await page.mouse.up();
  const after=(await page.evaluate(()=>window.__sceneEditor.snapshot())).presentation.controls.languageSwitch.mobile;
  assert.notEqual(after.x,before.x,'dragged language switch updates independent site control coordinates');
- assert.equal((await page.evaluate(()=>window.__sceneEditor.snapshot())).scene.objects.length,14);
+ assert.equal((await page.evaluate(()=>window.__sceneEditor.snapshot())).scene.objects.length,15);
  assert.deepEqual(errors,[]);
  console.log('PASS language switch Studio: tree, desktop/mobile, physical controls, stage preview, drag, history, save, original scene inventory');
 }finally{await browser?.close();server.kill('SIGTERM');}

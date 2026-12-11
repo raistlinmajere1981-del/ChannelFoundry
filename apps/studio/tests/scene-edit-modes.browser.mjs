@@ -36,7 +36,7 @@ try{
     };
     window.__mountStudioSceneV3();
   },packet);
-  await page.waitForFunction(()=>document.querySelectorAll('.scene-tree-object').length===14);
+  await page.waitForFunction(()=>document.querySelectorAll('.scene-tree-object').length===15);
   const read=()=>page.evaluate(()=>window.__sceneEditor.snapshot());
   const ownerId='water-basin',before=await read();
   const original=before.scene.objects.find(entry=>entry.id===ownerId);
