@@ -116,7 +116,7 @@ try {
   assert.equal(await tank.locator('[data-species="coil"]').count(),0);
   counts.coilCount=0;
   await page.locator('#play').click();
-  assert.ok(await tank.locator('svg').evaluate(svg=>svg.animationsPaused()));
+  assert.equal(await tank.getAttribute('data-playing'),'false');
   const draft=await page.evaluate(()=>window.testWorkshop.snapshot());
   await service.save({...draft,expectedSourceHash:load.sourceHash});
   const reopened=await service.load();
