@@ -368,6 +368,8 @@ type StudioDashboardStatus = {
 };
 type StudioDashboardPublicationCheck = {state:"current"|"changed"|"error";error?:string;livePublicationId?:string;localPublicationId?:string};
 type StudioSiteHealth = {
+  performance?:{version:number;starts:number;reported:number;unknown:number|null;retryReady:number;retryFailure:number;retryAbandoned:number;
+    stages:Array<{metric:string;count:number;average:number;p90Upper:number}>};
   days:number; ready:number; failure:number; retry:number; abandoned:number; runtime:number; "auto-retry"?:number;
   reasons:Array<{code:string;hits:number;http_status?:number}>;
   recent:Array<{event?:string;http_status?:number;code:string;step:number;browser:string;major:number;os:string;duration:string;hits:number;last_at:string}>;
