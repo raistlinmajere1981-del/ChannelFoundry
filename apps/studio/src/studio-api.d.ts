@@ -367,7 +367,11 @@ type StudioDashboardStatus = {
   merge: StudioUniverseMergeStatus;
 };
 type StudioDashboardPublicationCheck = {state:"current"|"changed"|"error";error?:string;livePublicationId?:string;localPublicationId?:string};
+type StudioHealthRelease = {release:string;lastDay:string;start:number;ready:number;failure:number;abandoned:number;unknown:number;degraded:number;retry:number;runtime:number;"auto-retry":number;
+  reasons:Array<{code:string;http_status:number;hits:number}>;
+  recoveries:Array<{firstCode:string;firstStatus:number;event:string;code:string;http_status:number;hits:number}>};
 type StudioSiteHealth = {
+  releases?:StudioHealthRelease[];
   performance?:{version:number;starts:number;reported:number;unknown:number|null;retryReady:number;retryFailure:number;retryAbandoned:number;
     stages:Array<{metric:string;count:number;average:number;p90Upper:number}>};
   days:number; ready:number; failure:number; retry:number; abandoned:number; runtime:number; "auto-retry"?:number;
